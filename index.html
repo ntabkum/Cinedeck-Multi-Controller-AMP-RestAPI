@@ -1,0 +1,1074 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NAVA Multi Cinedeck Controller v2.8</title>
+  <style>
+    *{box-sizing:border-box} :root{color-scheme:dark}
+    body{margin:0;background:#252525;color:#c9c9c9;font:13px Arial,Helvetica,sans-serif}
+    /* ---- Brand header: colours come from per-theme variables so it follows the UI THEME ---- */
+    body{--hdr-top:#363636;--hdr-bot:#262626;--hdr-fg:#ececec;--hdr-dim:#a9a9a9;--hdr-accent:#ff6b5e;--hdr-soft:rgba(255,107,94,.14);--hdr-line:#161616}
+    header{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 16px 13px;
+      background:linear-gradient(180deg,var(--hdr-top),var(--hdr-bot));color:var(--hdr-fg);border-bottom:1px solid var(--hdr-line);
+      font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+    header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;pointer-events:none;
+      background:linear-gradient(90deg,transparent 4%,var(--hdr-accent) 32%,var(--hdr-accent) 68%,transparent 96%);opacity:.75}
+    .brand{display:flex;align-items:center;gap:12px;min-width:0}
+    .brand-mark{flex:none;width:34px;height:34px;color:var(--hdr-accent);filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+    .brand-mark .rec-dot{fill:#ff3b30;transition:filter .3s}
+    body.any-rec .brand-mark .rec-dot{animation:brand-rec 1.4s infinite ease-in-out}
+    @keyframes brand-rec{0%,100%{opacity:1}50%{opacity:.35}}
+    .brand-text{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-width:0;line-height:1.1}
+    .brand-name{font-size:21px;font-weight:300;letter-spacing:.03em;white-space:nowrap}
+    .brand-name b{font-weight:800;letter-spacing:.16em;color:var(--hdr-accent);margin-right:.18em}
+    .brand-ver{align-self:center;font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:999px;
+      color:var(--hdr-accent);background:var(--hdr-soft);box-shadow:inset 0 0 0 1px var(--hdr-accent)}
+    .mode-pill{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:7px;
+      font-size:11px;font-weight:800;letter-spacing:.12em;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.22);color:var(--hdr-dim)}
+    .mode-pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+    .mode-pill.live{color:#3ee07a;box-shadow:inset 0 0 0 1px rgba(62,224,122,.55)}
+    .mode-pill.dry{color:#ffc53d;box-shadow:inset 0 0 0 1px rgba(255,197,61,.55)}
+    @media(max-width:820px){
+      header{flex-wrap:wrap;gap:8px}
+      .mode-pill{position:static;transform:none}
+      .brand-name{font-size:17px;white-space:normal}
+    }
+    body[data-theme="yellowgreen"]{--hdr-top:#516c37;--hdr-bot:#3a4f27;--hdr-fg:#f3f7dd;--hdr-dim:#c9d5a6;--hdr-accent:#dcef7c;--hdr-soft:rgba(220,239,124,.14);--hdr-line:#22301a}
+    body[data-theme="broadcast"]{--hdr-top:#3b4248;--hdr-bot:#2b3034;--hdr-fg:#e8ecee;--hdr-dim:#a8b1b7;--hdr-accent:#ff6a5c;--hdr-soft:rgba(255,106,92,.13);--hdr-line:#181b1e}
+    body[data-theme="blue"]{--hdr-top:#2d5677;--hdr-bot:#1e3c55;--hdr-fg:#eef7ff;--hdr-dim:#a9c6dd;--hdr-accent:#7fd0ff;--hdr-soft:rgba(127,208,255,.14);--hdr-line:#10202e}
+    body[data-theme="tally"]{--hdr-top:#5a3c1c;--hdr-bot:#3f2b15;--hdr-fg:#ffecc9;--hdr-dim:#d9b88a;--hdr-accent:#ffb340;--hdr-soft:rgba(255,179,64,.14);--hdr-line:#1f160c}
+    body[data-theme="mcr"]{--hdr-top:#323c4b;--hdr-bot:#232a35;--hdr-fg:#eef3f8;--hdr-dim:#a5b3c6;--hdr-accent:#93bff0;--hdr-soft:rgba(147,191,240,.14);--hdr-line:#12161c}
+    body[data-theme="light"]{--hdr-top:#e6edd7;--hdr-bot:#cfdbb9;--hdr-fg:#26351e;--hdr-dim:#5b6b4c;--hdr-accent:#3d6b1d;--hdr-soft:rgba(61,107,29,.10);--hdr-line:#b4c39a}
+    body[data-theme="light"] .mode-pill{background:rgba(255,255,255,.55)}
+    body[data-theme="light"] .mode-pill.live{color:#0f8a3a}
+    body[data-theme="light"] .mode-pill.dry{color:#9a6b00}
+    nav{display:flex;justify-content:center;gap:8px;background:#1f1f1f;padding:8px}
+    nav button{background:#343434;color:#ccc;border:0;padding:9px 24px;border-radius:6px;font-weight:bold;cursor:pointer}
+    .tab{display:none}.tab.active{display:block}
+    .channel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(600px,1fr));gap:12px;padding:12px}
+    .channel{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 52px;gap:6px;align-items:stretch;background:#3d3d3d;border:2px solid transparent;border-radius:12px;box-shadow:0 9px 0 #292929;min-height:84px;padding:5px;min-width:0;transition:border-color .2s,box-shadow .2s,background .2s}
+    @keyframes rec-pulse{
+      0%,100%{box-shadow:0 0 0 1px #ff2e2e,0 0 14px rgba(255,46,46,.45),0 9px 0 #1d1d1d}
+      50%{box-shadow:0 0 0 2px #ff5252,0 0 22px rgba(255,60,60,.75),0 9px 0 #1d1d1d}
+    }
+    /* Glow pulses via opacity on a pseudo-element (GPU-composited) instead of animating box-shadow,
+       which repainted every recording card on every frame and starved the timecode updates. */
+    .channel{position:relative}
+    .channel.recording{background:#6b1419;border-color:#ff3030;box-shadow:0 0 0 1px #ff2e2e,0 0 14px rgba(255,46,46,.45),0 9px 0 #1d1d1d}
+    .channel.recording::after{content:"";position:absolute;inset:-2px;border-radius:13px;pointer-events:none;box-shadow:0 0 0 2px #ff5252,0 0 22px rgba(255,60,60,.75);opacity:0;animation:rec-glow 1.6s infinite ease-in-out;will-change:opacity}
+    @keyframes rec-glow{0%,100%{opacity:0}50%{opacity:1}}
+    body[data-theme="light"] .channel.recording::after{box-shadow:0 0 0 2px #d90000,0 0 16px rgba(217,0,0,.35)}
+    .channel.recording .channel-main{background:#4d161b}
+    .channel.recording .tcbox{background:#8f0000;border-color:#ff6b6b;color:#ffffff}
+    .channel.recording .tcbox small{color:#ffd1d1}
+    .channel.recording .chname{color:#ffffff}
+    .channel.recording .recbtn{background:#d60000;color:#ffffff}
+
+    .channel.playing{background:#154a28;border-color:#2ee66b;box-shadow:0 0 0 1px #2ee66b,0 0 14px rgba(46,230,107,.45),0 9px 0 #1d1d1d}
+    .channel.playing .channel-main{background:#183d25}
+    .channel.playing .tcbox{background:#0c6e2e;border-color:#5cf28e;color:#ffffff}
+    .channel.playing .tcbox small{color:#c9ffd9}
+    .channel.playing .chname{color:#ffffff}
+    .channel.playing .playbtn{background:#18a849;color:#ffffff}
+
+    .channel.disabled-ch{opacity:.55}
+    .channel-main{background:#555;border-radius:11px;display:grid;grid-template-columns:minmax(130px,160px) minmax(90px,1fr) minmax(120px,155px);align-items:center;padding:8px;gap:8px;min-width:0;transition:background .2s}
+    .tcbox{border:2px solid #686868;border-radius:28px;text-align:center;font-weight:bold;font-size:19px;font-variant-numeric:tabular-nums;padding:8px;color:#eee;white-space:nowrap}
+    .tcbox small{display:block;font-size:10px;color:#aaa}
+    .tcbox{contain:layout paint}
+    .tcbox [data-role="tc"]{display:inline-block;min-width:11ch}
+    .chname{font-size:17px;font-weight:bold;overflow:hidden;text-overflow:ellipsis}
+    .chsub{font-size:11px;color:#bbb;font-weight:normal;margin-top:3px}
+    .meta{text-align:right;font-size:12px;line-height:1.4;overflow-wrap:anywhere;min-width:0}
+    .meta strong{font-size:14px}
+    .ip-display{display:block;color:#d9e7f2;font-weight:600;margin-top:4px}
+    .gang-pill{display:inline-block;margin-top:4px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:bold;background:#2f4b2b;color:#b8f0a8}
+    .channel.gang-on{outline:2px solid rgba(111,220,87,.45);outline-offset:2px}
+    body[data-theme="light"] .channel.gang-on{outline-color:rgba(15,157,62,.5)}
+    .gang-toggle{cursor:pointer;user-select:none;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+    .gang-toggle input{width:11px;height:11px;margin:0 4px 0 0;vertical-align:-2px;accent-color:#6fdc57;cursor:pointer}
+    .gang-toggle input:disabled{cursor:not-allowed}
+    .gang-pill.off{background:transparent;color:#c4c4c4;box-shadow:inset 0 0 0 1px #8a8a8a}
+    .gang-toggle:hover{box-shadow:inset 0 0 0 1px #b8f0a8}
+    body[data-theme="light"] .gang-pill.off{color:#555;box-shadow:inset 0 0 0 1px #8a8a8a}
+    body[data-cols="4"] .gang-toggle input{width:9px;height:9px;margin-right:3px;vertical-align:-1px}
+    .rec-pill{display:inline-block;margin-top:4px;margin-right:4px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:bold;background:#d60000;color:#fff}
+    .play-pill{display:inline-block;margin-top:4px;margin-right:4px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:bold;background:#18a849;color:#fff}
+    .recbtn,.stopbtn,.playbtn{border:0;border-radius:10px;cursor:pointer;font-size:26px;color:#ddd}
+    .recbtn{background:#641d22}.stopbtn{background:#333a40}.playbtn{background:#2f536d;color:#e5f2ff}
+    .recbtn:hover{background:#a50000}.playbtn:hover{background:#18a849;color:#fff}.stopbtn:hover{background:#53606b}
+    /* BREAK: split the running recording into a new clip (Cinedeck REST). Amber, lights up while recording. */
+    .brkbtn{border:0;border-radius:10px;cursor:pointer;background:#4a3d1c;color:#e8d9a8;font-size:20px;line-height:1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+    .brkbtn small{font-size:9px;font-weight:bold;letter-spacing:.5px}
+    .brkbtn:hover{background:#b07a00;color:#fff}
+    .brkbtn:disabled,.recbtn:disabled,.stopbtn:disabled{cursor:not-allowed}
+    .channel.recording .brkbtn{background:#c98a00;color:#1d1300}
+    .channel.recording .brkbtn:hover{background:#ffb000}
+    .brkbtn.unset small{text-decoration:line-through;opacity:.7}
+    .btn.amber{background:#9a6b00;color:#fff}
+    .brk-flash{animation:brk-flash .6s ease-out}
+    @keyframes brk-flash{0%{filter:brightness(2.2)}100%{filter:none}}
+    .rest-row input[type=text]{min-width:120px}
+    .rest-row .wide{flex:1 1 320px}
+    .rest-row textarea{background:inherit;border:1px solid #5b5b5b;border-radius:8px;color:inherit;padding:8px;font:12px ui-monospace,Consolas,monospace;width:100%;min-height:54px;resize:vertical}
+    .formrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px;background:#1c1c1c;margin-top:10px;border-radius:8px}
+    .formrow input,.formrow select,.settings input,.settings select{background:#1c1c1c;border:1px solid #5b5b5b;border-radius:8px;color:#ccc;padding:8px}
+    .btn{border:0;border-radius:9px;background:#3d3d3d;color:#ccc;padding:10px 18px;cursor:pointer;font-weight:bold}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn.red{background:#a60000;color:white}.btn.gold{background:#7e795d;color:white}.btn.blue{background:#4d5965;color:white}
+    .bottom-controls{margin:10px;background:#1f1f1f;padding:12px;border-radius:10px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+    .bottom-controls button{min-width:140px}.bottom-controls .spacer{flex:1}
+    .settings{padding:12px;margin:12px;background:#1f1f1f;border-radius:10px}
+    .settings table{width:100%;border-collapse:separate;border-spacing:8px 10px}
+    .settings th{background:#282828;padding:12px;color:#999}
+    .settings input[type=text]{width:100%;font-size:15px}.settings select{min-width:76px}.settings .checkbox{text-align:center}
+    .settings input.shared-network:disabled{background:#353535;color:#777;border-color:#444;cursor:not-allowed;opacity:.65}
+    .statusline{padding:8px 12px;color:#8ab0d5}
+    .notice{padding:10px;background:#332b1c;border:1px solid #6b5427;border-radius:8px;margin:10px}
+    .settings-actions{text-align:center;padding:8px}
+    .settings-actions-top{text-align:right;padding:0 10px 4px}
+    nav .shutdown-btn{background:#5a1a1a;color:#ffd6d6;margin-left:24px}
+    nav .shutdown-btn:hover{background:#b00000;color:#fff}
+    .banner{display:none;margin:10px 12px 0;padding:9px 12px;border-radius:8px;font-weight:bold;text-align:center}
+    .banner.show{display:block}
+    #dryRunBanner{background:#6b5a12;color:#fff6c9;border:1px solid #c9a92a}
+    #connBanner{background:#7a1111;color:#fff;border:1px solid #ff5252}
+    #warnBanner{background:#5a3a10;color:#ffe3b3;border:1px solid #b57c2a;font-weight:normal;text-align:left}
+    .channel.busy button{opacity:.6}
+    #shutdownOverlay{display:none;position:fixed;inset:0;z-index:999;background:rgba(10,10,10,.92);color:#eee;align-items:center;justify-content:center;text-align:center;padding:16px}
+    #shutdownOverlay.show{display:flex}
+    #shutdownOverlay .box{max-width:460px;background:#2a2a2a;border:1px solid #555;border-radius:12px;padding:28px}
+    #shutdownOverlay h2{margin:0 0 10px;font-size:20px;color:#ff8a8a}
+    /* ---- Channel layout: 2 columns (wide cards) or 4 columns (one machine per row) ---- */
+    body[data-cols="2"] .channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    @media(max-width:1240px){body[data-cols="2"] .channel-grid{grid-template-columns:1fr}}
+
+    /* 4 columns: tabbed compact card (matches the reference screenshot).
+       Panel = [timecode pill] [state] [deck name]. GANG, channel name and IP live on small tabs that
+       hang off the panel edge. Tabs inherit the panel colour, so every theme and the REC / PLAY states follow. */
+    body[data-cols="4"] .channel-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px;padding:12px 10px}
+    body[data-cols="4"] .channel{grid-template-columns:minmax(0,1fr) 46px 46px 46px;gap:6px;min-height:0;padding:10px 8px 9px;border-radius:14px}
+    body[data-cols="4"] .channel-main{position:relative;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:12px 10px 14px;border-radius:12px;--tcfs:clamp(16px,.98vw,22px);--tcw:calc(var(--tcfs)*6.2 + 18px)}
+    body[data-cols="4"] .chname,body[data-cols="4"] .meta{background:inherit}
+
+    /* timecode pill */
+    body[data-cols="4"] .tcbox{font-size:var(--tcfs);width:var(--tcw);padding:3px 7px 4px;border-radius:999px;line-height:1.15}
+    body[data-cols="4"] .tcbox small{font-size:clamp(9.5px,.56vw,11px);max-width:none;margin:0;overflow:visible;white-space:nowrap}
+    body[data-cols="4"] .lbl-tc{display:inline}
+
+    /* state + deck name */
+    body[data-cols="4"] .chname{grid-column:2;text-align:center;font-size:clamp(14px,.85vw,20px);white-space:nowrap}
+    body[data-cols="4"] .meta{grid-column:3;text-align:right;font-size:clamp(13px,.8vw,18px);line-height:1.2}
+    body[data-cols="4"] .meta strong{font-size:1em;margin:0;white-space:nowrap}
+    body[data-cols="4"] .meta [data-role="status-badge"]{display:none}
+
+    /* Floating pills straddling the panel edge: GANG (top-left), channel name (bottom-left), IP (bottom-right).
+       Pill fill inherits the panel colour, so every theme and the REC / PLAY states follow. */
+    body[data-cols="4"] .gang-pill,body[data-cols="4"] .chsub,body[data-cols="4"] .ip-display{position:absolute;z-index:1;height:20px;margin:0;border-radius:999px;border:1.5px solid rgba(214,228,238,.42);background:inherit;box-shadow:none!important}
+    body[data-cols="4"] .gang-pill{top:-9px;left:0;display:flex;align-items:center;gap:4px;padding:0 9px 0 7px;font-size:11px;line-height:1}
+    body[data-cols="4"] .gang-pill,body[data-cols="4"] .chsub,body[data-cols="4"] .ip-display{border-radius:5px}
+    body[data-cols="4"] .gang-pill:not(.off){background:#2f4b2b;border-color:#6fdc57}
+    body[data-cols="4"] .gang-toggle:hover{border-color:#b8f0a8}
+    body[data-theme="light"][data-cols="4"] .gang-pill.off,body[data-theme="light"][data-cols="4"] .chsub,body[data-theme="light"][data-cols="4"] .ip-display{border-color:rgba(60,80,50,.45)}
+    body[data-cols="4"] .gang-toggle input{width:12px;height:12px;margin:0}
+    body[data-cols="4"] .chsub,body[data-cols="4"] .ip-display{bottom:-9px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    body[data-cols="4"] .chsub{left:10px;width:var(--tcw);max-width:none;padding:0 10px;font-size:11px;text-align:left}
+    body[data-cols="4"] .ip-display{right:0;max-width:calc(100% - var(--tcw) - 14px);padding:0 8px;font-size:11.5px;font-weight:bold}
+    body[data-cols="4"] .ip-port{display:none}
+    body[data-cols="4"] .tc-detecting{display:none}
+
+    body[data-cols="4"] .recbtn,body[data-cols="4"] .stopbtn,body[data-cols="4"] .playbtn{font-size:22px;border-radius:12px}
+    body[data-cols="4"] .brkbtn{font-size:17px;border-radius:12px}
+    body[data-cols="4"] .brkbtn small{font-size:8px;letter-spacing:0}
+
+    /* 4 columns, narrower screens: buttons stay on the side; timecode pill on the left, deck name over state on its right */
+    @media(max-width:1799px){
+      body[data-cols="4"] .channel{grid-template-columns:minmax(0,1fr) 40px 40px 40px}
+      body[data-cols="4"] .channel-main{--tcfs:18px;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:2px 8px;align-items:center}
+      body[data-cols="4"] .tcbox{grid-column:1;grid-row:1/3;padding:3px 7px 4px}
+      body[data-cols="4"] .tcbox small{font-size:9.5px}
+      body[data-cols="4"] .chname{grid-column:2;grid-row:2;align-self:start;text-align:center;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+      body[data-cols="4"] .meta{grid-column:2;grid-row:1;align-self:end;text-align:center;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    }
+    @media(max-width:1100px){body[data-cols="4"] .channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    nav{flex-wrap:wrap}
+    @media(max-width:650px){
+      body[data-cols] .channel-grid{grid-template-columns:1fr}
+      .channel-grid{grid-template-columns:1fr}
+      .channel-main{grid-template-columns:125px minmax(0,1fr)}
+      .meta{grid-column:1/-1;text-align:left}
+      .channel{grid-template-columns:minmax(0,1fr) 42px 42px 42px}
+      .recbtn,.stopbtn,.playbtn{font-size:21px}
+      .settings{overflow-x:auto}.settings table{min-width:1100px}
+    }
+
+    /* Theme palettes */
+    body[data-theme="yellowgreen"]{background:#27351e;color:#e8edcf}
+    body[data-theme="yellowgreen"] nav,body[data-theme="yellowgreen"] .bottom-controls,body[data-theme="yellowgreen"] .settings{background:#344627}
+    body[data-theme="yellowgreen"] nav button,body[data-theme="yellowgreen"] .btn{background:#657d3e;color:#f3f7dd}
+    body[data-theme="yellowgreen"] .channel{background:#4a6133;box-shadow:0 9px 0 #26351b}
+    body[data-theme="yellowgreen"] .channel-main{background:#617a40}
+    body[data-theme="yellowgreen"] .tcbox{border-color:#9aaa64;color:#f5f7dc}
+    body[data-theme="yellowgreen"] .formrow{background:#344627}
+    body[data-theme="yellowgreen"] .formrow input,body[data-theme="yellowgreen"] .formrow select,body[data-theme="yellowgreen"] .settings input,body[data-theme="yellowgreen"] .settings select{background:#29381f;border-color:#71864c;color:#eaf0d1}
+    body[data-theme="yellowgreen"] .settings th{background:#42572d;color:#d5e0b2}
+    body[data-theme="yellowgreen"] .notice{background:#4c512b;border-color:#b0a94c}
+    body[data-theme="yellowgreen"] .ip-display{color:#e3edc3}
+
+    body[data-theme="broadcast"]{background:#202326;color:#d5d9dc}
+    body[data-theme="broadcast"] nav,body[data-theme="broadcast"] .bottom-controls,body[data-theme="broadcast"] .settings{background:#282d31}
+    body[data-theme="broadcast"] nav button,body[data-theme="broadcast"] .btn{background:#414950;color:#e3e7e9}
+    body[data-theme="broadcast"] .channel{background:#3b4146;box-shadow:0 9px 0 #1a1d20}
+    body[data-theme="broadcast"] .channel-main{background:#50575d}
+    body[data-theme="broadcast"] .formrow,body[data-theme="broadcast"] .settings th{background:#30363b}
+    body[data-theme="broadcast"] .formrow input,body[data-theme="broadcast"] .formrow select,body[data-theme="broadcast"] .settings input,body[data-theme="broadcast"] .settings select{background:#24292d;color:#ddd;border-color:#606970}
+
+    body[data-theme="blue"]{background:#142536;color:#dce9f4}
+    body[data-theme="blue"] nav,body[data-theme="blue"] .bottom-controls,body[data-theme="blue"] .settings{background:#1c354b}
+    body[data-theme="blue"] nav button,body[data-theme="blue"] .btn{background:#356080;color:#edf7ff}
+    body[data-theme="blue"] .channel{background:#2b4c66;box-shadow:0 9px 0 #132536}
+    body[data-theme="blue"] .channel-main{background:#3c6684}
+    body[data-theme="blue"] .formrow,body[data-theme="blue"] .settings th{background:#23445d}
+    body[data-theme="blue"] .formrow input,body[data-theme="blue"] .formrow select,body[data-theme="blue"] .settings input,body[data-theme="blue"] .settings select{background:#172e42;color:#dce9f4;border-color:#4c718e}
+
+    body[data-theme="tally"]{background:#291f14;color:#f3e3cc}
+    body[data-theme="tally"] nav,body[data-theme="tally"] .bottom-controls,body[data-theme="tally"] .settings{background:#362717}
+    body[data-theme="tally"] nav button,body[data-theme="tally"] .btn{background:#6e491f;color:#fff1d6}
+    body[data-theme="tally"] .channel{background:#47321b;box-shadow:0 9px 0 #1c140c}
+    body[data-theme="tally"] .channel-main{background:#5d4123}
+    body[data-theme="tally"] .tcbox{border-color:#c78b38;color:#ffdfb0}
+    body[data-theme="tally"] .tcbox small{color:#d8b382}
+    body[data-theme="tally"] .ip-display{color:#f5cf96}
+    body[data-theme="tally"] .formrow,body[data-theme="tally"] .settings th{background:#453019;color:#f2d7ad}
+    body[data-theme="tally"] .formrow input,body[data-theme="tally"] .formrow select,body[data-theme="tally"] .settings input,body[data-theme="tally"] .settings select{background:#24190e;border-color:#7c5426;color:#f5e4ca}
+    body[data-theme="tally"] .notice{background:#4a3818;border-color:#b57c2a;color:#ffe3b3}
+
+    body[data-theme="mcr"]{background:#191d24;color:#d8e0ea}
+    body[data-theme="mcr"] nav,body[data-theme="mcr"] .bottom-controls,body[data-theme="mcr"] .settings{background:#202630}
+    body[data-theme="mcr"] nav button,body[data-theme="mcr"] .btn{background:#364152;color:#e6eef7}
+    body[data-theme="mcr"] .channel{background:#2b3340;box-shadow:0 9px 0 #12161c}
+    body[data-theme="mcr"] .channel-main{background:#3a4557}
+    body[data-theme="mcr"] .tcbox{border-color:#687b96;color:#eef4fa}
+    body[data-theme="mcr"] .tcbox small{color:#9fb0c7}
+    body[data-theme="mcr"] .ip-display{color:#b9d4f0}
+    body[data-theme="mcr"] .formrow,body[data-theme="mcr"] .settings th{background:#272e3a;color:#cfd9e6}
+    body[data-theme="mcr"] .formrow input,body[data-theme="mcr"] .formrow select,body[data-theme="mcr"] .settings input,body[data-theme="mcr"] .settings select{background:#161a21;border-color:#4b586e;color:#dce4ee}
+    body[data-theme="mcr"] .notice{background:#293242;border-color:#5b6f8c;color:#dce6f2}
+
+    body[data-theme="light"]{color-scheme:light;background:#eef1e7;color:#293326}
+    body[data-theme="light"] nav,body[data-theme="light"] .bottom-controls,body[data-theme="light"] .settings{background:#dfe7d2}
+    body[data-theme="light"] nav button,body[data-theme="light"] .btn{background:#a9bd8c;color:#20301a}
+    body[data-theme="light"] .channel{background:#d4dfc1;box-shadow:0 9px 0 #bdcba7}
+    body[data-theme="light"] .channel-main{background:#e7eddc}
+    body[data-theme="light"] .tcbox{color:#283522;border-color:#a5b58e}
+    body[data-theme="light"] .tcbox small{color:#58664b}
+    body[data-theme="light"] .ip-display{color:#3d6040}
+    body[data-theme="light"] .formrow,body[data-theme="light"] .settings th{background:#d4dfc1;color:#293326}
+    body[data-theme="light"] .formrow input,body[data-theme="light"] .formrow select,body[data-theme="light"] .settings input,body[data-theme="light"] .settings select{background:#f5f8f0;color:#293326;border-color:#a4b48d}
+    body[data-theme="light"] .notice{background:#f0f4e6;border-color:#b4c394;color:#34432b}
+
+    /* Per-theme ON-AIR / RECORDING accents */
+    body[data-theme="yellowgreen"] .channel.recording{background:#6e1919;border-color:#ff4747}
+    body[data-theme="yellowgreen"] .channel.recording .channel-main{background:#521a1a}
+
+    body[data-theme="broadcast"] .channel.recording{background:#66151a;border-color:#ff3333}
+    body[data-theme="broadcast"] .channel.recording .channel-main{background:#471418}
+
+    body[data-theme="blue"] .channel.recording{background:#6b1522;border-color:#ff3b56}
+    body[data-theme="blue"] .channel.recording .channel-main{background:#4a1521}
+
+    body[data-theme="tally"] .channel.recording{background:#7a1111;border-color:#ff2a2a}
+    body[data-theme="tally"] .channel.recording .channel-main{background:#591212}
+    body[data-theme="tally"] .channel.recording .tcbox{background:#b30000;border-color:#ff8080}
+
+    body[data-theme="mcr"] .channel.recording{background:#69141d;border-color:#ff384c}
+    body[data-theme="mcr"] .channel.recording .channel-main{background:#49131b}
+
+    body[data-theme="light"] .channel.recording{background:#ffd6d6;border-color:#d90000;box-shadow:0 0 0 1px #d90000,0 0 12px rgba(217,0,0,.28),0 9px 0 #c99b9b}
+    body[data-theme="light"] .channel.recording .channel-main{background:#ffeaea}
+    body[data-theme="light"] .channel.recording .tcbox{background:#c90000;border-color:#8f0000;color:#ffffff}
+    body[data-theme="light"] .channel.recording .chname{color:#7a0000}
+    body[data-theme="light"] .channel.recording .ip-display{color:#8f1d1d}
+
+    /* Per-theme PLAYING (GREEN) accents */
+    body[data-theme="yellowgreen"] .channel.playing{background:#19592d;border-color:#3dff7a;box-shadow:0 0 0 1px #3dff7a,0 0 14px rgba(61,255,122,.45),0 9px 0 #1d2b16}
+    body[data-theme="yellowgreen"] .channel.playing .channel-main{background:#1f4a2b}
+
+    body[data-theme="broadcast"] .channel.playing{background:#144927;border-color:#2ee66b}
+    body[data-theme="broadcast"] .channel.playing .channel-main{background:#183a24}
+
+    body[data-theme="blue"] .channel.playing{background:#124d33;border-color:#32f096}
+    body[data-theme="blue"] .channel.playing .channel-main{background:#163e2d}
+
+    body[data-theme="tally"] .channel.playing{background:#184f24;border-color:#39e65c}
+    body[data-theme="tally"] .channel.playing .channel-main{background:#1b3d22}
+
+    body[data-theme="mcr"] .channel.playing{background:#154a2b;border-color:#2ee673}
+    body[data-theme="mcr"] .channel.playing .channel-main{background:#193b27}
+
+    body[data-theme="light"] .channel.playing{background:#d4f7de;border-color:#0f9d3e;box-shadow:0 0 0 1px #0f9d3e,0 0 12px rgba(15,157,62,.28),0 9px 0 #9bc9aa}
+    body[data-theme="light"] .channel.playing .channel-main{background:#e8fced}
+    body[data-theme="light"] .channel.playing .tcbox{background:#0f9d3e;border-color:#096e2b;color:#ffffff}
+    body[data-theme="light"] .channel.playing .chname{color:#085722}
+    body[data-theme="light"] .channel.playing .ip-display{color:#156e32}
+  </style>
+</head>
+<body data-theme="yellowgreen" data-cols="2">
+  <header>
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true">
+        <rect x="1.5" y="5.5" width="31" height="23" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>
+        <rect x="6" y="11" width="3" height="12" rx="1.2" fill="currentColor" opacity=".9"/>
+        <rect x="11" y="11" width="3" height="12" rx="1.2" fill="currentColor" opacity=".75"/>
+        <rect x="16" y="11" width="3" height="12" rx="1.2" fill="currentColor" opacity=".6"/>
+        <rect x="21" y="11" width="3" height="12" rx="1.2" fill="currentColor" opacity=".45"/>
+        <circle class="rec-dot" cx="28" cy="10" r="3"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name"><b>NAVA</b>Multi Cinedeck Controller</span>
+        <span class="brand-ver">v2.8</span>
+      </div>
+    </div>
+    <span id="modePill" class="mode-pill" title="LIVE MODE / DRY RUN (change in SETTINGS)">—</span>
+  </header>
+  <nav>
+    <button onclick="tab('control')">⚙️  CONTROL </button>
+    <button onclick="tab('settings')">🛠️  SETTINGS </button>
+    <button class="shutdown-btn" onclick="shutdownController()" title="Close all AMP sockets and exit the controller">⏻　EXIT CONTROLLER</button>
+  </nav>
+  <div id="shutdownOverlay"><div class="box"><h2 id="shutdownTitle">Controller stopped</h2><div id="shutdownText">All AMP TCP sessions were closed and the Python controller has exited. You can close this tab.</div></div></div>
+  <div id="control" class="tab active">
+    <div id="dryRunBanner" class="banner">DRY RUN — no AMP commands are sent; REC / PLAY shown on the cards is simulated. Turn on LIVE MODE in SETTINGS.</div>
+    <div id="connBanner" class="banner">LOST CONTACT WITH THE CONTROLLER — states and timecode below are frozen and may be wrong.</div>
+    <div id="warnBanner" class="banner"></div>
+    <div id="channels" class="channel-grid"></div>
+    <div class="bottom-controls">
+      <button class="btn" onclick="selectAll(true)">SELECT ALL</button>
+      <span>GANG DECKS (<b id="gangCount">0</b> selected):</span>
+      <button class="btn red" onclick="gang('record')">●　GANG RECORD</button>
+      <button class="btn gold" onclick="gang('stop')">■　GANG STOP</button>
+      <button class="btn amber" onclick="gang('break')" title="Break Record on every GANG channel: close the current clip and keep recording into a new one">✂　GANG BREAK</button>
+      <button class="btn blue" onclick="allAction('stop')">■　STOP ALL ENABLED</button>
+      <span class="spacer"></span>
+      <button class="btn" onclick="selectAll(false)">CLEAR SELECTION</button>
+    </div>
+    <div id="message" class="statusline"></div>
+  </div>
+  <div id="settings" class="tab">
+    <div class="settings">
+      <div class="settings-actions settings-actions-top">
+        <button class="btn save-config-btn" onclick="saveAllSettings()">SAVE CONFIGURATION</button>
+      </div>
+      <div class="notice">GVG AMP protocol enabled (Stop=2000, Record=2002, Status=612002, Timecode=610C01 over TCP/3811). ✂ BREAK uses the Cinedeck REST API (default POST http://&lt;IP&gt;:8989/channel/{ch0}/break_rec, body {}) — it starts a new clip without stopping the recording. Timecode shows only on channels with the TIMECODE box ticked, in LIVE MODE with polling on (hover the timecode box to see the last reply). Fastest poll rate is 50 ms; while a deck is stopped its timecode is read at most every 0.5 s. Network settings are set on CH1 and mirrored to CH2–CH4. SELECT ALL sets GANG on enabled channels that have an IP; disabled channels and machines without an IP are omitted. Offline / not-ready machines are skipped by GANG and ALL commands without delay and rejoin automatically when they answer again. EXIT CONTROLLER (or closing the last UI tab with auto-EXIT on) closes all AMP sockets and exits the controller; it sends no transport commands, so decks keep recording/playing.</div>
+      <div class="formrow">
+        <label><input type="checkbox" id="liveModeCheck" onchange="toggleLiveMode(this.checked)"> LIVE MODE (unchecked = DRY RUN)</label>
+        <label><input type="checkbox" id="ampFramingCheck" onchange="toggleAmpFraming(this.checked)"> USE CRAT / CMDS FRAMING</label>
+        <label><input type="checkbox" id="pollEnabledCheck" onchange="togglePolling(this.checked)"> BACKGROUND STATUS &amp; TC POLLING</label>
+        <label><input type="checkbox" id="autoShutdownCheck" onchange="toggleAutoShutdown(this.checked)"> AUTO-EXIT APP WHEN UI CLOSED</label>
+        <label>POLL RATE:
+          <select id="pollIntervalSelect" onchange="changePollInterval(this.value)">
+            <option value="50">50 ms</option>
+            <option value="100">100 ms</option>
+            <option value="250">250 ms</option>
+            <option value="500">500 ms</option>
+            <option value="1000">1.0 sec</option>
+            <option value="2000">2.0 sec</option>
+            <option value="3000">3.0 sec</option>
+          </select>
+        </label>
+      </div>
+      <div class="formrow">
+        <label>TIMECODE SOURCE:
+          <select id="tcSourceSelect" onchange="changeTcSource(this.value)">
+            <option value="610C01">LTC (610C01)</option>
+            <option value="610C03">LTC or VITC (610C03)</option>
+            <option value="610C02">VITC (610C02)</option>
+            <option value="610C04">Timer-1 / CTL (610C04)</option>
+          </select>
+        </label>
+        <label>FRAME RATE:
+          <select id="tcFpsSelect" onchange="changeTcFps(this.value)">
+            <option value="auto">Auto-detect (re-checked every 4 s)</option>
+            <option value="auto_df30">Auto-detect, 30 fps = 29.97 DF (if deck sends no DF flag)</option>
+            <option value="23.976">23.976</option><option value="24">24</option><option value="25">25</option>
+            <option value="29.97DF">29.97 DF</option><option value="29.97">29.97 NDF</option><option value="30">30</option>
+            <option value="50">50</option><option value="59.94DF">59.94 DF</option><option value="59.94">59.94 NDF</option><option value="60">60</option>
+          </select>
+        </label>
+        <span>Current Time Sense data byte sent to every channel. Frame rate is used to roll timecode smoothly between polls. Try another source if timecode stays at --:--:--:--.</span>
+      </div>
+      <div class="formrow rest-row">
+        <strong style="flex-basis:100%">CINEDECK REST — BREAK RECORD (✂ BREAK button)</strong>
+        <label>METHOD: <select id="rbMethod"><option>POST</option><option>PUT</option><option>PATCH</option><option>GET</option></select></label>
+        <label>SCHEME: <select id="rbScheme"><option value="http">http</option><option value="https">https</option></select></label>
+        <label>PORT: <input type="number" id="rbPort" min="1" max="65535" style="width:90px"></label>
+        <label class="wide">PATH: <input type="text" id="rbPath" placeholder="/channel/{ch0}/break_rec" style="width:calc(100% - 50px)"></label>
+        <label>TIMEOUT (s): <input type="number" id="rbTimeout" min="0.2" max="10" step="0.1" style="width:70px"></label>
+        <label class="wide">CONTENT-TYPE: <input type="text" id="rbCtype" placeholder="application/json" style="width:calc(100% - 110px)"></label>
+        <label class="wide">EXTRA HEADER (optional): <input type="text" id="rbHeader" placeholder="Authorization: Bearer ..." style="width:calc(100% - 180px)"></label>
+        <label style="flex-basis:100%">BODY: <textarea id="rbBody" spellcheck="false" placeholder='{}'></textarea></label>
+        <span style="flex:1">Sent to each channel's machine IP. Placeholders in PATH and BODY: <b>{ch}</b> = 1–4, <b>{ch0}</b> = 0–3, <b>{vtr}</b> = Vtr1–Vtr4. Saved with SAVE CONFIGURATION. In DRY RUN nothing is sent.</span>
+      </div>
+      <div class="formrow">
+        <label>UI THEME:
+          <select id="themeSelect" onchange="setTheme(this.value)">
+            <option value="yellowgreen">Yellow / Green</option>
+            <option value="broadcast">Dark Broadcast</option>
+            <option value="blue">Blue Broadcast</option>
+            <option value="tally">Amber / Tally</option>
+            <option value="mcr">Slate / Master Control</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+        <label>CHANNEL LAYOUT:
+          <select id="colsSelect" onchange="setCols(this.value)">
+            <option value="2">2 columns</option>
+            <option value="4">4 columns (one machine per row)</option>
+          </select>
+        </label>
+        <span>Preview immediately; preferences are saved in this browser.</span>
+      </div>
+      <div class="formrow">
+        <label>NUMBER OF MACHINES:
+          <select id="machineCount" onchange="machineCountChanged()">
+            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+            <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+            <option value="10">10</option>
+          </select>
+        </label>
+        <span>Each machine has CH1–CH4</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>MACHINE / CHANNEL</th><th>CHANNEL NAME</th><th>DECK NAME</th>
+            <th>IP ADDRESS</th><th>TCP PORT</th><th>UI AMP LABEL</th>
+            <th>DECK CHANNEL</th><th>TIMECODE</th><th>GANG</th><th>ENABLED</th>
+          </tr>
+        </thead>
+        <tbody id="settingsRows"></tbody>
+      </table>
+      <div class="settings-actions">
+        <button class="btn save-config-btn" id="saveConfigBtn" onclick="saveAllSettings()">SAVE CONFIGURATION</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    var controllerStopped=false;
+    let cfg={devices:[],live_mode:false,use_amp_framing:true,poll_enabled:true,poll_interval_ms:1000},states={},renderedStructureKey='',pollTimer=null,savingConfig=false;
+    const cardRefs=new Map();
+
+    async function api(url,body){
+      let r=await fetch(url,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+      let data=null;
+      try{data=await r.json();}catch(e){}
+      if(!r.ok)throw new Error((data&&data.error)||`HTTP ${r.status}`);
+      return data||{};
+    }
+    function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    function clampPort(v){let n=parseInt(v,10);return Number.isFinite(n)?Math.max(1,Math.min(65535,n)):3811;}
+    const THEME_KEY='universal_gvg_amp_theme';
+    function setTheme(value){
+      let allowed=['yellowgreen','broadcast','blue','tally','mcr','light'];
+      if(!allowed.includes(value))value='yellowgreen';
+      document.body.dataset.theme=value;
+      try{localStorage.setItem(THEME_KEY,value)}catch(e){}
+      let sel=document.getElementById('themeSelect');if(sel)sel.value=value;
+    }
+    function loadTheme(){
+      let v='yellowgreen';
+      try{v=localStorage.getItem(THEME_KEY)||v}catch(e){}
+      setTheme(v);
+    }
+    loadTheme();
+
+    const COLS_KEY='universal_gvg_amp_cols';
+    function setCols(value){
+      value=String(value)==='4'?'4':'2';
+      document.body.dataset.cols=value;
+      try{localStorage.setItem(COLS_KEY,value)}catch(e){}
+      let sel=document.getElementById('colsSelect');if(sel)sel.value=value;
+    }
+    function loadCols(){
+      let v='2';
+      try{v=localStorage.getItem(COLS_KEY)||v}catch(e){}
+      setCols(v);
+    }
+    loadCols();
+
+    function isConfirmedRecording(state){
+      let v=String(state||'').trim().toLowerCase();
+      return ['recording','rec','record','record state','recording state'].includes(v);
+    }
+
+    function isConfirmedPlaying(state){
+      let v=String(state||'').trim().toLowerCase();
+      return ['playing','play','play state','playing state'].includes(v);
+    }
+
+    // ---- Smooth timecode: roll frames locally between server samples ----
+    const FPS_TABLE={
+      '23.976':{nom:24,rate:24000/1001,drop:0},'24':{nom:24,rate:24,drop:0},'25':{nom:25,rate:25,drop:0},
+      '29.97DF':{nom:30,rate:30000/1001,drop:2},'29.97':{nom:30,rate:30000/1001,drop:0},'30':{nom:30,rate:30,drop:0},
+      '50':{nom:50,rate:50,drop:0},'59.94DF':{nom:60,rate:60000/1001,drop:4},'59.94':{nom:60,rate:60000/1001,drop:0},'60':{nom:60,rate:60,drop:0}
+    };
+    const FPS_NAMES={'23.976':'23.976','24':'23.976/24','25':'25','29.97DF':'29.97 DF','29.97':'29.97 NDF','30':'29.97/30 NDF','50':'50','59.94DF':'59.94 DF','59.94':'59.94 NDF','60':'59.94/60 NDF'};
+    // Returns {fps, key, how}: manual setting, server-detected rate, or the 29.97 DF house default while detecting.
+    function resolveFpsInfo(sel,detected,df,maxFF){
+      if(sel&&!String(sel).startsWith('auto')&&FPS_TABLE[sel])return{fps:FPS_TABLE[sel],key:sel,how:'set'};
+      if(detected&&FPS_TABLE[detected])return{fps:FPS_TABLE[detected],key:detected,how:'auto'};
+      let key=(df&&maxFF>=30)?'59.94DF':'29.97DF';
+      return{fps:FPS_TABLE[key],key,how:'detecting'};
+    }
+    function tcToFrames(tc,fps){
+      let m=/^(\d\d):(\d\d):(\d\d)[:;.,](\d\d)$/.exec(String(tc||''));
+      if(!m)return null;
+      let [h,mi,se,ff]=m.slice(1).map(Number);
+      if(ff>=fps.nom)ff=fps.nom-1;
+      let total=((h*60+mi)*60+se)*fps.nom+ff;
+      if(fps.drop){let mins=h*60+mi;total-=fps.drop*(mins-Math.floor(mins/10));}
+      return total;
+    }
+    function framesToTc(f,fps){
+      let nom=fps.nom,D=fps.drop;
+      if(D){
+        let per10=nom*600-D*9,perMin=nom*60-D;
+        let dd=Math.floor(f/per10),mm=f%per10;
+        f+=D*9*dd+(mm>D?D*Math.floor((mm-D)/perMin):0);
+      }
+      let p=n=>String(n).padStart(2,'0');
+      let ff=f%nom,ss=Math.floor(f/nom)%60,mi=Math.floor(f/(nom*60))%60,hh=Math.floor(f/(nom*3600))%24;
+      return `${p(hh)}:${p(mi)}:${p(ss)}${D?';':':'}${p(ff)}`;
+    }
+    /* Deck-locked frame clock.
+       Every reply says "the deck was on frame F no later than time t" (t = when the reply arrived,
+       which is always after the deck read its counter). So the moment the deck's counter was at 0,
+       the "origin", is at most t - F/rate. Taking the minimum over the last few seconds gives a tight,
+       stable origin; the display then ticks on the browser's own clock at exactly the frame rate,
+       instead of re-snapping to each (late, quantised) sample — that re-snapping caused held and
+       skipped frames, and got worse the faster we polled. */
+    const CLOCK_WINDOW_MS=4000;
+    const CLOCK_SLEW=0.02;      // max re-jam speed: 20 ms of correction per second
+    function feedClock(ref,frames,tCap,fps){
+      let fms=1000/fps.rate,implied=tCap-frames*fms;
+      let c=ref.clock;
+      if(c&&c.lastFrames!==frames)c.lastMove=tCap;
+      if(!c||c.fps!==fps){
+        ref.clock={fps,samples:[[tCap,implied]],origin:implied,target:implied,outliers:0,lastFrames:frames,lastMove:tCap,lastSample:tCap,lastRender:0};
+        return;
+      }
+      c.lastFrames=frames;c.lastSample=Math.max(c.lastSample,tCap);
+      let dev=implied-c.target; // >=0 normally (latency + up to 1 frame of quantisation)
+      // Early sample = the deck is ahead of our clock: always real, follow it now. A late sample is almost
+      // always network/PC latency (a deck can't be "behind" without pausing, which the TC-still check
+      // catches), so only re-acquire on a big backward jump or when lateness persists for several samples.
+      // Re-acquiring on two late samples in a row used to hold, then skip, frames on every latency spike.
+      if(dev<-2*fms||dev>15*fms){c.outliers=99;}                // deck jumped (cue, new clip, restart)
+      else if(dev>2*fms){c.outliers++;}                         // late sample
+      else c.outliers=0;
+      let reacquire=c.outliers>=4;
+      if(reacquire){c.samples=[];c.outliers=0;}                 // re-acquire from this sample
+      c.samples.push([tCap,implied]);
+      c.samples=c.samples.filter(x=>x[0]>=tCap-CLOCK_WINDOW_MS);
+      c.target=Math.min(...c.samples.map(x=>x[1]));
+      if(reacquire)c.origin=c.target;                           // real jump: follow it at once
+    }
+    function renderTimecodes(ts){
+      let now=ts||performance.now();
+      let pollMs=Number(cfg.poll_interval_ms||1000);
+      let staleMs=Math.max(3000,3*pollMs);                       // stop rolling if replies stop
+      let stillMs=Math.max(250,1.6*pollMs+150);                   // TC hasn't changed for this long -> deck not moving
+      for(let ref of cardRefs.values()){
+        if(!ref.tc)continue;
+        let text=ref.rawTc||'--:--:--:--';
+        let c=ref.clock;
+        let moving=c&&ref.running&&(c.lastSample-c.lastMove)<stillMs;
+        if(moving){
+          // Re-jam by slewing: move the displayed origin toward the measured one by at most SLEW of the
+          // elapsed time (frames run up to 2% fast/slow, invisible) instead of jumping, which held or
+          // dropped a frame every time the best sample aged out of the window. Large errors still snap.
+          let fms=1000/c.fps.rate,err=c.target-c.origin,dt=c.lastRender?Math.max(0,now-c.lastRender):0;
+          c.lastRender=now;
+          if(Math.abs(err)>2*fms){c.origin=c.target;c.slewing=false;}
+          else{
+            // deadband: ignore sub-quarter-frame wobble of the measured origin (it only moves the frame
+            // boundary back and forth across a screen refresh); correct once it is clearly off, down to ~0.
+            if(Math.abs(err)>fms/4)c.slewing=true;
+            if(c.slewing){
+              c.origin+=Math.sign(err)*Math.min(Math.abs(err),dt*CLOCK_SLEW);
+              if(Math.abs(c.target-c.origin)<0.5)c.slewing=false;
+            }
+          }
+          let t=Math.min(now,c.lastSample+staleMs);
+          let f=Math.floor((t-c.origin)*c.fps.rate/1000);
+          if(ref.rawFrames-f>=2){c.origin=c.target;f=Math.floor((t-c.origin)*c.fps.rate/1000);}
+          if(f<ref.rawFrames)f=ref.rawFrames;                      // never show earlier than the deck has reported
+          if(ref.shown!==null&&f<ref.shown&&ref.shown-f<=3)f=ref.shown; // never step backwards by a frame or two
+          ref.shown=f;
+          text=framesToTc(f,c.fps);
+        }else{
+          ref.shown=ref.rawFrames;
+          // stopped/paused: show the deck's own value, with ';' when the rate is drop-frame
+          if(c&&c.fps.drop)text=text.replace(/[:.,](\d\d)$/,';$1');
+        }
+        if(text!==ref.lastTc){ref.tc.textContent=text;ref.lastTc=text;}
+      }
+      requestAnimationFrame(renderTimecodes);
+    }
+    requestAnimationFrame(renderTimecodes);
+
+    function structureSignature(devices){
+      return devices.map(d=>`${d.id}|${d.name}|${d.deck_name}|${d.amp_channel}|${d.host}|${d.port}|${d.timecode?1:0}|${d.enabled!==false?1:0}`).join(';;');
+    }
+
+    function buildChannelCards(){
+      let list=cfg.devices;
+      let grid=document.getElementById('channels');
+      grid.innerHTML=list.map((d,i)=>{
+        let enabled=d.enabled!==false;
+        return `<div class="channel ${enabled?'':'disabled-ch'}${enabled&&d.host&&d.gang?' gang-on':''}" data-card-id="${esc(d.id)}"><div class="channel-main"><div class="tcbox"><span data-role="tc">--:--:--:--</span><small data-role="tclabel">${d.timecode?'TIMECODE':'TC OFF'}</small></div><div class="chname"><span data-role="state">${enabled?'Ready':'Disabled'}</span><div class="chsub">${esc(d.name||('CHANNEL '+(i+1)))}</div></div><div class="meta"><strong>${esc(d.deck_name||i+1)}</strong><span class="ip-display" title="${esc(d.host||'')}:${esc(d.port||3811)}">${esc(d.host||'IP not configured')}<span class="ip-port">:${esc(d.port||3811)}</span></span><span data-role="status-badge"></span><label class="gang-pill gang-toggle${d.gang&&d.host?'':' off'}" data-role="gang-label" title="${d.host?'Include this channel in GANG RECORD / GANG STOP':'Set the machine IP first — GANG is not available without an IP'}"><input type="checkbox" data-role="gang" ${d.gang&&d.host?'checked':''} ${enabled&&d.host?'':'disabled'}>GANG</label></div></div><button class="recbtn" title="Record (AMP 2002)" data-act="record" ${enabled?'':'disabled'}>●</button><button class="stopbtn" title="Stop (AMP 2000)" data-act="stop" ${enabled?'':'disabled'}>■</button><button class="brkbtn${breakReady()?'':' unset'}" title="${esc(breakTitle())}" data-act="break" ${enabled?'':'disabled'}>✂<small>BREAK</small></button></div>`;
+      }).join('');
+
+      if(!grid.dataset.wired){
+        grid.dataset.wired='1';
+        grid.addEventListener('click',e=>{
+          let b=e.target.closest('button[data-act]');if(!b)return;
+          let card=b.closest('.channel[data-card-id]');if(card)action(card.dataset.cardId,b.dataset.act);
+        });
+        grid.addEventListener('change',e=>{
+          let cb=e.target.closest('input[data-role="gang"]');if(!cb)return;
+          let card=cb.closest('.channel[data-card-id]');if(card)toggleGang(card.dataset.cardId,cb.checked);
+        });
+      }
+      cardRefs.clear();
+      grid.querySelectorAll('.channel[data-card-id]').forEach(card=>{
+        cardRefs.set(card.dataset.cardId,{
+          card,
+          tc:card.querySelector('[data-role="tc"]'),
+          tcLabel:card.querySelector('[data-role="tclabel"]'),
+          state:card.querySelector('[data-role="state"]'),
+          badge:card.querySelector('[data-role="status-badge"]'),
+          gangEl:card.querySelector('[data-role="gang"]'),
+          gangLbl:card.querySelector('[data-role="gang-label"]'),
+          lastTc:'',
+          lastState:'',
+          lastMode:'idle',
+          tcSeq:-1,       // last server sample counter consumed
+          clock:null,     // deck-locked frame clock (see feedClock)
+          rawTc:'',       // latest sampled TC string
+          rawFrames:null, // latest sampled TC as a frame count
+          running:false,  // playing/recording -> roll frames locally
+          shown:null      // last displayed frame count (keeps display monotonic)
+        });
+      });
+      renderedStructureKey=structureSignature(list);
+    }
+
+    function patchChannelStates(){
+      let sig=structureSignature(cfg.devices);
+      if(sig!==renderedStructureKey){
+        buildChannelCards();
+      }
+      let anyRec=false;
+      for(let d of cfg.devices){
+        let ref=cardRefs.get(d.id);
+        if(!ref)continue;
+        let s=states[d.id]||{};
+        let enabled=d.enabled!==false;
+        let stateText=s.state||(enabled?'Ready':'Disabled');
+        let mode=isConfirmedRecording(stateText)?'recording':(isConfirmedPlaying(stateText)?'playing':'idle');
+        let tcText=d.timecode?(s.tc||'--:--:--:--'):'--:--:--:--';
+
+        if(ref.lastMode!==mode){
+          ref.card.classList.toggle('recording',mode==='recording');
+          ref.card.classList.toggle('playing',mode==='playing');
+          if(ref.badge){
+            ref.badge.innerHTML=mode==='recording'
+              ?'<span class="rec-pill">● REC</span>'
+              :(mode==='playing'?'<span class="play-pill">▶ PLAY</span>':'');
+          }
+          ref.lastMode=mode;
+        }
+        if(mode==='recording')anyRec=true;
+        let tcTip=d.timecode?((s.tc_note||'Waiting for timecode reply (needs LIVE MODE + polling)')+(s.tc_detect_info?`\nFrame rate ${s.tc_detect_info}`:'')):'TIMECODE is off for this channel — tick it in SETTINGS';
+        if(ref.tc&&ref.tc.parentElement.title!==tcTip)ref.tc.parentElement.title=tcTip;
+        let fpsInfo=resolveFpsInfo(cfg.tc_fps,s.tc_fps_detected,tcText.includes(';'),s.tc_max_ff||0),fps=fpsInfo.fps;
+        if(ref.tcLabel){
+          let lbl=!d.timecode?'TC OFF':`<span class="lbl-tc">TC </span>${esc(FPS_NAMES[fpsInfo.key]||fpsInfo.key)}${fpsInfo.how==='auto'?' · AUTO':fpsInfo.how==='detecting'?'<span class="tc-detecting"> · DETECTING</span>':''}`;
+          if(ref.lastLbl!==lbl){ref.tcLabel.innerHTML=lbl;ref.lastLbl=lbl;}
+        }
+        let frames=d.timecode?tcToFrames(tcText,fps):null;
+        ref.rawTc=tcText;
+        ref.rawFrames=frames;
+        ref.running=frames!==null&&(mode==='recording'||mode==='playing');
+        if(frames===null){ref.clock=null;ref.shown=null;}
+        else if(s.tc_seq!==ref.tcSeq){
+          ref.tcSeq=s.tc_seq;
+          feedClock(ref,frames,performance.now()-(Number(s.tc_age_ms)||0),fps);
+        }
+        if(ref.lastState!==stateText&&ref.state){
+          ref.state.textContent=stateText;
+          ref.lastState=stateText;
+        }
+      }
+      document.body.classList.toggle('any-rec',anyRec);   // header REC dot blinks while anything records
+      syncGangUI();
+    }
+
+    // A channel can be ganged only if it is enabled AND its machine has an IP.
+    function gangEligible(d){return d.enabled!==false&&!!(d.host||'').trim();}
+
+    // Mirror cfg gang flags onto the card checkboxes + the "n selected" counter.
+    function syncGangUI(){
+      for(let d of cfg.devices){
+        let ref=cardRefs.get(d.id);
+        if(!ref||!ref.gangEl)continue;
+        let ok=gangEligible(d),on=!!d.gang&&ok;
+        if(ref.gangEl.checked!==on)ref.gangEl.checked=on;
+        ref.gangEl.disabled=!ok;
+        ref.gangLbl.classList.toggle('off',!on);
+        ref.gangLbl.title=d.host?'Include this channel in GANG RECORD / GANG STOP':'Set the machine IP first — GANG is not available without an IP';
+        ref.card.classList.toggle('gang-on',on);
+      }
+      let n=cfg.devices.filter(d=>d.gang&&gangEligible(d)).length;
+      let el=document.getElementById('gangCount');
+      if(el&&el.textContent!==String(n))el.textContent=n;
+    }
+
+    // Pick / un-pick a single channel for GANG RECORD / GANG STOP.
+    async function toggleGang(id,checked){
+      let d=cfg.devices.find(x=>x.id===id);
+      if(!d)return;
+      if(checked&&!gangEligible(d)){syncGangUI();showMsg('GANG needs a machine IP. Set the IP in SETTINGS first.');return;}
+      d.gang=!!checked;
+      syncGangUI();
+      try{
+        let r=await api('/api/devices',{operation:'update',id,gang:!!checked});
+        if(r&&r.error)throw new Error(r.error);
+        if(r&&(r.gang_cleared||[]).includes(id)){d.gang=false;syncGangUI();showMsg('GANG not set: this machine has no IP.');}
+      }catch(e){
+        d.gang=!checked;
+        syncGangUI();
+        showMsg('Could not change gang selection: '+e.message);
+      }
+    }
+
+    // One request at a time: the next fetch is scheduled only after the previous reply is handled,
+    // so slow replies can't pile up or arrive out of order.
+    let pollGen=0;
+    function scheduleStatePoll(){
+      let gen=++pollGen;
+      if(pollTimer){clearTimeout(pollTimer);pollTimer=null;}
+      const loop=async()=>{
+        if(gen!==pollGen||controllerStopped)return;
+        let started=performance.now();
+        if(!document.getElementById('settings').classList.contains('active')&&!document.hidden){
+          await pollStatesOnly();
+        }
+        if(gen!==pollGen||controllerStopped)return;
+        let ms=Math.max(50,Math.min(500,Number(cfg.poll_interval_ms||1000)));
+        pollTimer=setTimeout(loop,Math.max(10,ms-(performance.now()-started)));
+      };
+      pollTimer=setTimeout(loop,0);
+    }
+
+    let pollFailures=0;
+    function setConnLost(lost){document.getElementById('connBanner').classList.toggle('show',lost&&!controllerStopped);}
+    async function pollStatesOnly(){
+      try{
+        states=await api('/api/state');
+        if(pollFailures){pollFailures=0;setConnLost(false);}
+        patchChannelStates();
+      }catch(e){
+        if(++pollFailures>=3)setConnLost(true);
+      }
+    }
+    function updateBanners(){
+      document.getElementById('dryRunBanner').classList.toggle('show',!cfg.live_mode);
+      let mp=document.getElementById('modePill');
+      if(mp){mp.textContent=cfg.live_mode?'LIVE':'DRY RUN';mp.classList.toggle('live',!!cfg.live_mode);mp.classList.toggle('dry',!cfg.live_mode);}
+      let w=document.getElementById('warnBanner'),list=cfg.warnings||[];
+      w.innerHTML=list.map(x=>'⚠ '+esc(x)).join('<br>');
+      w.classList.toggle('show',list.length>0);
+    }
+
+    async function refresh(){
+      try{
+        cfg=await api('/api/config');
+        states=await api('/api/state');
+      }catch(e){
+        setConnLost(true);
+        if(!controllerStopped)setTimeout(refresh,2000);
+        return;
+      }
+      setConnLost(false);
+      updateBanners();
+      document.getElementById('liveModeCheck').checked=!!cfg.live_mode;
+      document.getElementById('ampFramingCheck').checked=cfg.use_amp_framing!==false;
+      document.getElementById('pollEnabledCheck').checked=cfg.poll_enabled!==false;
+      document.getElementById('autoShutdownCheck').checked=cfg.auto_shutdown!==false;
+      let tcSel=document.getElementById('tcSourceSelect');
+      if(tcSel){
+        let cur=String((cfg.devices[0]||{}).timecode_command||'610C01').toUpperCase();
+        if(![...tcSel.options].some(o=>o.value===cur))tcSel.add(new Option(`Custom (${cur})`,cur));
+        tcSel.value=cur;
+      }
+      let fpsSel=document.getElementById('tcFpsSelect');
+      if(fpsSel)fpsSel.value=String(cfg.tc_fps||'auto');
+      let pollSel=document.getElementById('pollIntervalSelect');
+      if(pollSel)pollSel.value=String(cfg.poll_interval_ms||1000);
+      let sel=document.getElementById('themeSelect');
+      if(sel)sel.value=document.body.dataset.theme||'yellowgreen';
+      let colsSel=document.getElementById('colsSelect');
+      if(colsSel)colsSel.value=document.body.dataset.cols||'2';
+      patchChannelStates();
+      if(!document.getElementById('settings').classList.contains('active'))renderSettings();
+      scheduleStatePoll();
+    }
+
+    function breakReady(){return !!(cfg.rest_break&&cfg.rest_break.path);}
+    function breakTitle(){
+      let rb=cfg.rest_break||{};
+      return rb.path?`Break Record — new clip, recording continues (REST ${rb.method||'POST'} ${rb.path})`:'Break Record — REST command not configured yet (SETTINGS → CINEDECK REST)';
+    }
+    function renderRestBreak(){
+      let rb=cfg.rest_break||{};
+      let set=(id,v)=>{let el=document.getElementById(id);if(el)el.value=v;};
+      set('rbMethod',rb.method||'POST');set('rbScheme',rb.scheme||'http');set('rbPort',rb.port||8989);
+      set('rbPath',rb.path||'');set('rbTimeout',rb.timeout_seconds||2);set('rbCtype',rb.content_type??'application/json');
+      set('rbHeader',rb.header||'');set('rbBody',rb.body??'{}');
+    }
+    function readRestBreak(){
+      let v=id=>document.getElementById(id).value;
+      return {method:v('rbMethod'),scheme:v('rbScheme'),port:clampPort(v('rbPort')),path:v('rbPath').trim(),
+              timeout_seconds:parseFloat(v('rbTimeout'))||2,content_type:v('rbCtype').trim(),header:v('rbHeader').trim(),body:v('rbBody').trim()};
+    }
+
+    function renderSettings(){
+      renderRestBreak();
+      let count=cfg.machine_count||1;
+      document.getElementById('machineCount').value=count;
+      let rows=[];
+      for(let m=1;m<=count;m++){
+        let first=cfg.devices.find(x=>Number(x.machine_number||1)===m&&x.channel==='CH1')||{};
+        for(let c=1;c<=4;c++){
+          let ch='CH'+c,d=cfg.devices.find(x=>Number(x.machine_number||1)===m&&x.channel===ch)||{id:'',machine_number:m,name:`AMP Machine ${m} - ${ch}`,deck_name:String(m),host:first.host||'',channel:ch,amp_channel:`Vtr${c}`,port:first.port||3811,timecode:false,gang:false,enabled:true};
+          let host=c===1?(d.host||first.host||''):(first.host||d.host||'');
+          let port=clampPort(c===1?(d.port||first.port||3811):(first.port||d.port||3811));
+          let disabled=c!==1?'disabled class="shared-network"':'';
+          rows.push(`<tr data-id="${esc(d.id)}" data-machine="${m}" data-channel="${ch}"><td><strong>MACHINE ${m} / ${ch}</strong></td><td><input type="text" data-k="name" value="${esc(d.name)}" placeholder="Channel name"></td><td><input type="text" data-k="deck_name" value="${esc(d.deck_name||m)}"></td><td><input type="text" data-k="host" value="${esc(host)}" placeholder="IP set on CH1" ${disabled}></td><td><input type="number" data-k="port" value="${esc(port)}" min="1" max="65535" style="width:90px" ${disabled}></td><td><input type="text" data-k="amp_channel" value="${esc(d.amp_channel||('Vtr'+c))}" placeholder="e.g. Deck2-CH${c}" style="width:125px"></td><td style="text-align:center"><strong>${ch}</strong></td><td class="checkbox"><input type="checkbox" data-k="timecode" ${d.timecode?'checked':''}></td><td class="checkbox"><input type="checkbox" data-k="gang" ${d.gang&&host?'checked':''} ${host?'':'disabled title="Set the machine IP first"'}></td><td class="checkbox"><input type="checkbox" data-k="enabled" ${d.enabled!==false?'checked':''}></td></tr>`);
+        }
+      }
+      document.getElementById('settingsRows').innerHTML=rows.join('');
+      document.querySelectorAll("#settingsRows tr[data-channel='CH1'] input[data-k='host'],#settingsRows tr[data-channel='CH1'] input[data-k='port']").forEach(el=>el.addEventListener('input',()=>mirrorNetwork(el.closest('tr'),el.dataset.k,el.value)));
+    }
+
+    function mirrorNetwork(ch1row,key,value){
+      let machine=ch1row.dataset.machine;
+      document.querySelectorAll(`#settingsRows tr[data-machine="${machine}"] input[data-k="${key}"]`).forEach(el=>{
+        if(el!==ch1row.querySelector(`[data-k="${key}"]`))el.value=value;
+      });
+      if(key==='host'){   // GANG tick is only available once the machine has an IP
+        let hasIp=!!String(value||'').trim();
+        document.querySelectorAll(`#settingsRows tr[data-machine="${machine}"] input[data-k="gang"]`).forEach(cb=>{cb.disabled=!hasIp;if(!hasIp)cb.checked=false;cb.title=hasIp?'':'Set the machine IP first';});
+      }
+    }
+
+    async function selectAll(checked){
+      let res=await api('/api/gang/select-all',{gang:!!checked});
+      await refresh();
+      renderSettings();
+      syncGangUI();
+      let count=(res.updated_ids||[]).length,noip=res.skipped_no_ip||0;
+      let tail=`disabled channels omitted${noip?`; ${noip} channel(s) without an IP omitted`:''}.`;
+      showMsg(checked
+        ? `GANG enabled on ${count} channel(s); ${tail}`
+        : `GANG cleared on ${count} channel(s); ${tail}`);
+    }
+
+    async function toggleLiveMode(val){
+      try{await api('/api/settings',{live_mode:!!val});}catch(e){document.getElementById('liveModeCheck').checked=!val;showMsg('Setting not changed: '+e.message);return;}
+      cfg.live_mode=!!val;updateBanners();
+      showMsg(val?'LIVE MODE enabled — AMP commands & background polling active.':'DRY RUN mode enabled — no TCP commands sent.');
+    }
+
+    async function toggleAmpFraming(val){
+      try{await api('/api/settings',{use_amp_framing:!!val});}catch(e){document.getElementById('ampFramingCheck').checked=!val;showMsg('Setting not changed: '+e.message);return;}
+      showMsg(val?'AMP CRAT/CMDS framing enabled.':'Raw AMP opcode mode enabled.');
+    }
+
+    async function togglePolling(val){
+      try{await api('/api/settings',{poll_enabled:!!val});}catch(e){document.getElementById('pollEnabledCheck').checked=!val;showMsg('Setting not changed: '+e.message);return;}
+      showMsg(val?'Background status & timecode polling enabled.':'Background polling paused.');
+    }
+
+    async function toggleAutoShutdown(val){
+      try{await api('/api/settings',{auto_shutdown:!!val});}catch(e){document.getElementById('autoShutdownCheck').checked=!val;showMsg('Setting not changed: '+e.message);return;}
+      showMsg(val?'Auto-shutdown enabled — controller exits when the last UI tab is closed.':'Auto-shutdown disabled — controller keeps running after the UI is closed.');
+    }
+
+    // ---- UI presence (auto-shutdown) & manual shutdown ----
+    const CLIENT_ID=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));
+    let heartbeatTimer=null;
+    function sendHeartbeat(){
+      if(controllerStopped)return;
+      fetch('/api/heartbeat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:CLIENT_ID})}).catch(()=>{});
+    }
+    function startHeartbeat(){
+      sendHeartbeat();
+      heartbeatTimer=setInterval(sendHeartbeat,5000);
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)sendHeartbeat();});
+      window.addEventListener('pagehide',()=>{
+        if(controllerStopped)return;
+        try{navigator.sendBeacon('/api/bye',new Blob([JSON.stringify({client_id:CLIENT_ID})],{type:'application/json'}));}catch(e){}
+      });
+      window.addEventListener('pageshow',e=>{if(e.persisted)sendHeartbeat();});
+    }
+    function showStopped(title,text){
+      controllerStopped=true;
+      pollGen++;if(pollTimer){clearTimeout(pollTimer);pollTimer=null;}
+      if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
+      if(title)document.getElementById('shutdownTitle').textContent=title;
+      if(text)document.getElementById('shutdownText').textContent=text;
+      document.getElementById('shutdownOverlay').classList.add('show');
+    }
+    async function shutdownController(){
+      let active=Object.values(states).filter(s=>isConfirmedRecording(s.state)||isConfirmedPlaying(s.state)).length;
+      let warn=active?`\n\n${active} channel(s) are currently recording/playing. Shutdown sends NO stop command — the decks will keep running, but this controller will no longer monitor them.`:'';
+      if(!confirm('Shut down the AMP controller?\n\nAll AMP TCP sessions will be closed and the Python script will exit.'+warn))return;
+      try{
+        await api('/api/shutdown',{});
+        showStopped();
+      }catch(e){
+        showStopped('Controller unreachable','The controller did not respond — it may already be stopped. You can close this tab.');
+      }
+    }
+
+    async function changeTcFps(v){
+      try{await api('/api/settings',{tc_fps:v});}catch(e){showMsg('Frame rate not changed: '+e.message);return;}
+      cfg.tc_fps=v;
+      for(let ref of cardRefs.values())ref.tcSeq=-1; // re-base with new rate
+      showMsg(`Timecode frame rate: ${v==='auto'?'auto-detect':v}.`);
+    }
+
+    async function changeTcSource(cmd){
+      try{await api('/api/settings',{timecode_command:cmd});}catch(e){showMsg('Timecode source not changed: '+e.message);return;}
+      cfg=await api('/api/config');
+      showMsg(`Timecode request set to ${cmd} on all channels.`);
+    }
+
+    async function changePollInterval(ms){
+      let val=Math.max(50,parseInt(ms,10)||1000);
+      try{await api('/api/settings',{poll_interval_ms:val});}catch(e){showMsg('Poll rate not changed: '+e.message);return;}
+      cfg.poll_interval_ms=val;
+      scheduleStatePoll();
+      showMsg(`Polling interval updated to ${val} ms.`);
+    }
+
+    async function machineCountChanged(){
+      let sel=document.getElementById('machineCount');
+      let count=parseInt(sel.value,10)||1,cur=cfg.machine_count||1;
+      if(count<cur){
+        let gone=cfg.devices.filter(d=>Number(d.machine_number||1)>count);
+        let live=gone.filter(d=>{let s=states[d.id]||{};return isConfirmedRecording(s.state)||isConfirmedPlaying(s.state);}).length;
+        if(!confirm(`Remove machine(s) ${count+1}–${cur} and their ${gone.length} channel settings?`+(live?`\n\n${live} of those channel(s) are recording/playing now and will no longer be monitored.`:'')+'\n\nUnsaved edits in the table are discarded.')){sel.value=cur;return;}
+      }
+      try{await api('/api/settings',{machine_count:count});}catch(e){sel.value=cur;showMsg('Machine count not changed: '+e.message);return;}
+      cfg=await api('/api/config');
+      renderSettings();
+      patchChannelStates();
+    }
+
+    function tab(which){
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+      document.getElementById(which).classList.add('active');
+      if(which==='settings')renderSettings();
+      else pollStatesOnly();
+    }
+
+    // One request per channel at a time: a double-click can't queue a second command.
+    const inFlight=new Set();
+    function markBusy(ids,on){for(let id of ids){on?inFlight.add(id):inFlight.delete(id);let r=cardRefs.get(id);if(r)r.card.classList.toggle('busy',on);}}
+    function rollingCount(ids){return ids.filter(id=>{let s=states[id]||{};return isConfirmedRecording(s.state)||isConfirmedPlaying(s.state);}).length;}
+    function nameOf(id){let d=cfg.devices.find(x=>x.id===id);return d?(d.deck_name||d.name||id):id;}
+    async function runTransport(ids,a,label,group){
+      ids=ids.filter(id=>!inFlight.has(id));
+      if(!ids.length)return;
+      markBusy(ids,true);
+      try{
+        let r=await api('/api/action',{ids,action:a,group:!!group});
+        let list=r.results||[],skipped=list.filter(x=>x.skipped),bad=list.filter(x=>!x.ok&&!x.skipped);
+        if(a==='break')flashBreak(list.filter(x=>x.ok).map(x=>x.id));
+        showMsg(label+': '+list.filter(x=>x.ok||x.skipped||bad.includes(x)).map(x=>nameOf(x.id)+' '+x.message).join(' · ')
+          +(bad.length?`  —  ${bad.length} FAILED`:'')+(skipped.length?`  —  ${skipped.length} skipped (offline / not ready, will rejoin when back)`:''));
+      }catch(e){
+        showMsg(label+' FAILED: '+e.message);
+      }finally{
+        markBusy(ids,false);
+        await pollStatesOnly();
+      }
+    }
+    function action(id,a){return runTransport([id],a,a.toUpperCase());}
+    function flashBreak(ids){for(let id of ids){let r=cardRefs.get(id);let b=r&&r.card.querySelector('.brkbtn');if(!b)continue;b.classList.remove('brk-flash');void b.offsetWidth;b.classList.add('brk-flash');}}
+
+    async function gang(a){
+      let ids=cfg.devices.filter(d=>d.gang&&gangEligible(d)).map(d=>d.id);
+      if(!ids.length){showMsg('No channels with an IP are selected for gang control.');return;}
+      if(a==='stop'){let n=rollingCount(ids);if(n&&!confirm(`GANG STOP will stop ${n} channel(s) that are recording/playing. Continue?`))return;}
+      await runTransport(ids,a,'Gang '+a.toUpperCase(),true);
+    }
+
+    async function allAction(a){
+      let ids=cfg.devices.filter(d=>d.enabled!==false).map(d=>d.id);
+      if(!ids.length){showMsg('No enabled channels.');return;}
+      if(a==='stop'){let n=rollingCount(ids);if(n&&!confirm(`STOP ALL will stop ${n} channel(s) that are recording/playing. Continue?`))return;}
+      await runTransport(ids,a,(a==='record'?'Record':'Stop')+' all',true);
+    }
+
+    async function saveAllSettings(){
+      if(savingConfig)return;
+      savingConfig=true;
+      let btns=document.querySelectorAll('.save-config-btn');
+      btns.forEach(b=>b.disabled=true);
+      try{
+        let devices=[...document.querySelectorAll('#settingsRows tr')].map(tr=>{
+          let values={id:tr.dataset.id};
+          tr.querySelectorAll('[data-k]').forEach(el=>{
+            if(el.disabled)return;                       // CH2-CH4 network fields mirror CH1 on the server
+            values[el.dataset.k]=el.type==='checkbox'?el.checked:el.value;
+          });
+          if('port' in values)values.port=clampPort(values.port);
+          if('host' in values)values.host=String(values.host||'').trim();
+          return values;
+        }).filter(v=>v.id);
+        try{
+          await api('/api/settings',{rest_break:readRestBreak()});
+        }catch(e){
+          showMsg('NOT SAVED — Break REST command: '+e.message);
+          alert('Break REST command not saved:\n\n'+e.message);
+          return;
+        }
+        try{
+          await api('/api/devices',{operation:'bulk',devices});
+        }catch(e){
+          showMsg('NOT SAVED — '+e.message);
+          alert('Configuration not saved:\n\n'+e.message);
+          return;
+        }
+        showMsg('Configuration saved.');
+        await refresh();
+        tab('control');
+      }finally{
+        savingConfig=false;
+        btns.forEach(b=>b.disabled=false);
+      }
+    }
+
+    function showMsg(m){document.getElementById('message').textContent=m}
+    refresh();
+    startHeartbeat();
+  </script>
+</body>
+</html>
